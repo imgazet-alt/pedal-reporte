@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedal - reporte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Reporte de ciclismo reclinado (app Pedal del reloj) para el entrenador y el nutriologo.
+   Cifras grandes arriba, luego la seccion de cada especialista. Al exportar se dibuja a 780 px en tema claro.
+   Sin light-dark(): html2canvas no la entiende; se usan variables con @media (prefers-color-scheme: dark). */
+:root{color-scheme:light;--bg:#eef2f6;--card:#ffffff;--soft:#f4f7fa;--chip:#edf2f7;--ink:#0f1720;--mut:#5b6876;--line:#d9e1ea;
+  --acc:#15803d;--accbg:#dcfce7;--onacc:#ffffff;--kc:#c2410c;--kcbg:#fff1e6;--kcline:#fed7aa;--bad:#b91c1c;--badbg:#fee2e2;--warnbg:#fef3c7;
+  --blue:#1d4ed8;--bluebg:#dbeafe;--z1:#60a5fa;--z2:#22c55e;--z3:#eab308;--z4:#f97316;--z5:#ef4444}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#070a0d;--card:#121820;--soft:#0c1117;--chip:#18212b;--ink:#eef3f8;--mut:#93a1b0;--line:#253140;
+  --acc:#22c55e;--accbg:#0f2a19;--onacc:#04130a;--kc:#fb923c;--kcbg:#24150a;--kcline:#4a2a12;--bad:#f87171;--badbg:#3a1212;--warnbg:#2a2208;--blue:#60a5fa;--bluebg:#0f1d33}}
+:root[data-theme=light]{color-scheme:light;--bg:#eef2f6;--card:#ffffff;--soft:#f4f7fa;--chip:#edf2f7;--ink:#0f1720;--mut:#5b6876;--line:#d9e1ea;
+  --acc:#15803d;--accbg:#dcfce7;--onacc:#ffffff;--kc:#c2410c;--kcbg:#fff1e6;--kcline:#fed7aa;--bad:#b91c1c;--badbg:#fee2e2;--warnbg:#fef3c7;--blue:#1d4ed8;--bluebg:#dbeafe}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:18px 14px 40px}
+#report{background:var(--bg);padding:2px 0 8px}
+body.export main{max-width:none;width:780px;padding:0}
+body.export #report{padding:22px 20px 18px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:700 17px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--blue)}
+.brand span{color:var(--mut);font:400 13px Inter,sans-serif;letter-spacing:0;text-align:right}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 18px;margin-top:12px}
+h1{font:700 clamp(36px,10vw,50px)/1.03 'Barlow Condensed',sans-serif;margin:4px 0 2px;text-wrap:balance}
+h2{font:700 25px/1.1 'Barlow Condensed',sans-serif;margin:0 0 4px}
+h3{font:700 19px/1.2 'Barlow Condensed',sans-serif;margin:18px 0 6px}
+.for{display:inline-block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:2px;text-transform:uppercase;letter-spacing:.06em}
+.when{color:var(--mut);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--bluebg);color:var(--blue)}
+.tag.ok{background:var(--accbg);color:var(--acc)}.tag.kc{background:var(--kcbg);color:var(--kc)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+body.export .stats.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.st{border-radius:16px;padding:12px 14px;background:var(--soft);border:1px solid var(--line)}
+.st b{display:block;font:700 clamp(28px,8.5vw,38px)/1 'Barlow Condensed',sans-serif;white-space:nowrap}
+.st small{color:var(--mut);font-size:13px;line-height:1.3;display:block;margin-top:3px}
+.st.kc{background:var(--kcbg);border-color:var(--kcline)}.st.kc b{color:var(--kc)}
+.st.ac b{color:var(--acc)}.st.bl b{color:var(--blue)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:8px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.col i{display:block;width:100%;max-width:38px;border-radius:6px 6px 2px 2px;background:var(--kc)}
+.col small{font-size:12px;color:var(--mut);white-space:nowrap}
+.labels{display:flex;gap:6px}.labels span{flex:1;text-align:center;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.radarwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:center}
+body.export .radarwrap,.radarwrap.wide{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:560px){.radarwrap.wide{grid-template-columns:minmax(0,1fr)}}
+.radar{width:100%;max-width:440px;margin:0 auto;display:block}
+.hrchart{width:100%;display:block;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zd{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rec{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rec:first-child{border-top:0}.rec b{font:700 22px 'Barlow Condensed',sans-serif;color:var(--kc);white-space:nowrap}
+.foot{color:var(--mut);font-size:12.5px;margin-top:14px;line-height:1.45}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+button{font:600 16px Inter,sans-serif;min-height:50px;width:100%;border:0;border-radius:14px;background:var(--blue);color:#fff;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.wide{grid-column:1/-1}
+button:disabled{opacity:.6}
+button:focus-visible{outline:3px solid var(--kc);outline-offset:2px}
+.hint{font-size:14px;color:var(--mut);margin-top:10px}
+ol{padding-left:20px}li{margin:6px 0}
+.note{font-size:14px;background:var(--warnbg);border-radius:12px;padding:10px 12px;margin:12px 0 0}
+.cals{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.cal h3{margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.grid span{font-size:14px;line-height:32px;border-radius:9px;font-variant-numeric:tabular-nums}
+.grid .h{color:var(--mut);font-size:12px;line-height:20px}
+.grid .d{background:var(--chip)}
+.grid .on{background:var(--blue);color:#fff;font-weight:700}
+.grid .out{opacity:.3}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;background:var(--blue)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<main><div id="report"><div class="brand">PEDAL</div><p>Cargando...</p></div><div id="actions"></div></main>
+<script>
+{
+const DAYS = 'domingo lunes martes miercoles jueves viernes sabado'.split(' ')
+const WD = 'dom lun mar mie jue vie sab'.split(' ')
+const MONTHS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ')
+const ZN = ['Z1 muy suave', 'Z2 quema de grasa', 'Z3 aerobica', 'Z4 umbral', 'Z5 maxima']
+const ZV = ['--z1', '--z2', '--z3', '--z4', '--z5']
+const b36 = s => { const v = parseInt(s, 36); return isNaN(v) ? 0 : v }
+const two = n => (n < 10 ? '0' : '') + n
+const longDate = d => DAYS[d.getDay()] + ' ' + d.getDate() + ' de ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + two(d.getHours()) + ':' + two(d.getMinutes())
+const shortDate = d => two(d.getDate()) + '/' + two(d.getMonth() + 1)
+const isoDate = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate())
+const nf = n => Math.round(n).toLocaleString('es')
+const nf1 = n => (Math.round(n * 10) / 10).toLocaleString('es')
+const nf2 = n => (Math.round(n * 100) / 100).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const hm = min => min >= 60 ? Math.floor(min / 60) + ' h ' + two(Math.round(min % 60)) + ' min' : Math.round(min) + ' min'
+const dkey = d => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate()
+const MON = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x }
+const goalTxt = mk => !mk || mk === 'l' ? 'Libre' : mk[0] === 't' ? mk.slice(1) + ' min' : mk[0] === 'k' ? mk.slice(1) + ' kcal' : mk
+const rep = document.getElementById('report'), act = document.getElementById('actions')
+let copyText = '', fileName = 'pedal'
+
+// peso corporal: el reloj lo agrega al final como ...-kgw-<peso>
+const bwOf = t => { const i = t.lastIndexOf('kgw'); return i > 0 && i === t.length - 2 ? b36(t[i + 1]) : 0 }
+
+// ---------- lectura de los enlaces ----------
+// sesion: s-1-<inicio min>-<seg>-<kcal>-<m>-<fcMedia>-<fcMax>-<meta>-<cumplida>-<z1..z5 seg>-<paso min>-<pulso por paso, 2 caracteres c/u>-kgw-<peso>
+function parseSession(t) {
+  const s = { d: new Date(b36(t[2]) * 60000), sec: b36(t[3]), kc: b36(t[4]), m: b36(t[5]), avg: b36(t[6]), max: b36(t[7]),
+    mk: t[8], g: t[9] === '1', z: [10, 11, 12, 13, 14].map(i => b36(t[i])), step: Math.max(1, b36(t[15])), hr: [], bw: bwOf(t) }
+  const ser = t[16] || '0'
+  if (ser.length >= 2) for (let i = 0; i + 1 < ser.length; i += 2) s.hr.push(b36(ser.slice(i, i + 2)))
+  return s
+}
+// periodo: p-1-<desde>-<hasta>-<parte>-<partes>-<dias>-<ses>-<min>-<kcal>-<dam>-<fcMedia>-<fcMax>-<z1..z5 min>-<mejor kcal>-<mejor dam>-<mejor min>-<n>
+//          y por sesion <min desde 'desde'>-<seg>-<kcal>-<dam>-<fcMedia>-<fcMax>-<meta>-<cumplida>
+function parsePeriod(t) {
+  const from = b36(t[2]) * 60000
+  const P = { from: new Date(from), to: new Date(b36(t[3]) * 60000), part: b36(t[4]), parts: b36(t[5]), bw: bwOf(t),
+    tot: { days: b36(t[6]), n: b36(t[7]), min: b36(t[8]), kc: b36(t[9]), m: b36(t[10]) * 10, avg: b36(t[11]), max: b36(t[12]),
+      z: [13, 14, 15, 16, 17].map(i => b36(t[i])), bKc: b36(t[18]), bM: b36(t[19]) * 10, bMin: b36(t[20]) }, list: [] }
+  for (let i = 22, c = 0; c < b36(t[21]) && i + 7 < t.length; c++, i += 8)
+    P.list.push({ d: new Date(from + b36(t[i]) * 60000), sec: b36(t[i + 1]), kc: b36(t[i + 2]), m: b36(t[i + 3]) * 10,
+      avg: b36(t[i + 4]), max: b36(t[i + 5]), mk: t[i + 6], g: t[i + 7] === '1' })
+  return P
+}
+
+// ---------- piezas ----------
+const stat = (v, label, cls) => '<div class="st ' + (cls || '') + '"><b>' + v + '</b><small>' + label + '</small></div>'
+// radar generico: ejes [etiqueta, valor 0..1, texto bajo la etiqueta]
+function radar(axes, color, label) {
+  const W = 380, H = 330, cx = W / 2, cy = H / 2 + 4, R = 100, n = axes.length, M = 70   // M: margen para las etiquetas laterales
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)] }
+  let s = '<svg class="radar" viewBox="' + (-M) + ' 0 ' + (W + 2 * M) + ' ' + H + '" role="img" aria-label="' + label + '">'
+  ;[0.25, 0.5, 0.75, 1].forEach(f => { s += '<polygon points="' + axes.map((a, i) => pt(i, R * f).join(',')).join(' ') + '" fill="none" stroke="var(--line)" stroke-width="1"/>' })
+  axes.forEach((a, i) => { const [x, y] = pt(i, R); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '" stroke="var(--line)"/>' })
+  s += '<polygon points="' + axes.map((a, i) => pt(i, R * Math.min(1, a[1])).join(',')).join(' ') + '" fill="' + color + '" fill-opacity=".25" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round"/>'
+  axes.forEach((a, i) => { const [x, y] = pt(i, R * Math.min(1, a[1])); s += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + color + '"/>' })
+  axes.forEach((a, i) => {
+    const [x, y] = pt(i, R + 30), anc = Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end'
+    s += '<text x="' + x + '" y="' + (y - 4) + '" text-anchor="' + anc + '" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="var(--ink)">' + a[0] + '</text>'
+    s += '<text x="' + x + '" y="' + (y + 13) + '" text-anchor="' + anc + '" font-family="Inter,sans-serif" font-size="12.5" fill="var(--mut)">' + a[2] + '</text>'
+  })
+  return s + '</svg>'
+}
+// zonas de pulso: radar (proporcion de la zona mas usada) + tabla de minutos y %
+function zones(zmin, weeks) {
+  const tot = zmin.reduce((a, b) => a + b, 0) || 1, mx = Math.max(1, ...zmin)
+  const r = radar(zmin.map((v, i) => ['Z' + (i + 1), v / mx, Math.round(v / tot * 100) + '%']), 'var(--blue)', 'Radar del tiempo en cada zona de pulso')
+  const rows = zmin.map((v, i) => '<tr><td><span class="zd" style="background:var(' + ZV[i] + ')"></span>' + ZN[i] + '</td><td class="n">' + nf(v) +
+    '</td><td class="n">' + Math.round(v / tot * 100) + '%</td>' + (weeks ? '<td class="n">' + nf(v / weeks) + '</td>' : '') + '</tr>').join('')
+  return '<div class="radarwrap wide">' + r + '<table><thead><tr><th>Zona</th><th class="n">Min</th><th class="n">%</th>' + (weeks ? '<th class="n">Min/sem</th>' : '') +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+}
+// curva de pulso de una sesion (SVG) con bandas de zona aproximadas
+function hrChart(s) {
+  if (s.hr.length < 2) return ''
+  const W = 600, H = 200, L = 34, B = 24, vals = s.hr.filter(v => v > 0), lo = Math.max(40, Math.min(...vals) - 10), hi = Math.max(...vals) + 10
+  const x = i => L + i * (W - L - 8) / (s.hr.length - 1), y = v => H - B - (v - lo) / (hi - lo) * (H - B - 10)
+  let g = '<svg class="hrchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pulso durante la sesion">'
+  ;[lo, Math.round((lo + hi) / 2), hi].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - 8) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) +
+    '" text-anchor="end" font-size="12" font-family="Inter,sans-serif" fill="var(--mut)">' + Math.round(v) + '</text>' })
+  const pts = s.hr.map((v, i) => v > 0 ? x(i).toFixed(1) + ',' + y(v).toFixed(1) : null).filter(Boolean).join(' ')
+  g += '<polyline points="' + pts + '" fill="none" stroke="var(--bad)" stroke-width="2.5" stroke-linejoin="round"/>'
+  const total = (s.hr.length - 1) * s.step
+  ;[0, Math.round(total / 2), total].forEach((m, k) => { g += '<text x="' + x(k * (s.hr.length - 1) / 2) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? 'start' : k === 2 ? 'end' : 'middle') +
+    '" font-size="12" font-family="Inter,sans-serif" fill="var(--mut)">' + m + ' min</text>' })
+  return '<h3>Pulso durante la sesion</h3>' + g + '</svg>'
+}
+function calendars(P) {
+  const on = {}; P.list.forEach(s => { on[dkey(s.d)] = 1 })
+  const last = P.last, first = new Date(P.from.getFullYear(), P.from.getMonth(), P.from.getDate())
+  let html = '', m = new Date(P.from.getFullYear(), P.from.getMonth(), 1)
+  for (let guard = 0; m <= last && guard < 14; guard++, m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), lead = (m.getDay() + 6) % 7
+    let cells = 'LMXJVSD'.split('').map(c => '<span class="h">' + c + '</span>').join('')
+    for (let i = 0; i < lead; i++) cells += '<span></span>'
+    for (let d = 1; d <= n; d++) {
+      const day = new Date(m.getFullYear(), m.getMonth(), d), k = dkey(day)
+      cells += '<span class="d' + (on[k] ? ' on' : '') + (day < first || day > last ? ' out' : '') + '">' + d + '</span>'
+    }
+    html += '<div class="cal"><h3>' + MONTHS[m.getMonth()] + ' ' + m.getFullYear() + '</h3><div class="grid">' + cells + '</div></div>'
+  }
+  return '<div class="cals">' + html + '</div><p class="hint"><span class="dot"></span> dia que pedaleaste</p>'
+}
+const foot = bw => '<p class="foot">Calorias activas estimadas solo del ejercicio (no incluyen el metabolismo basal): metodo ACSM con la reserva de frecuencia cardiaca, ' +
+  'edad, peso' + (bw ? ' (' + bw + ' kg)' : '') + ' y VO2 max estimado. La distancia y la velocidad son equivalentes en llano, calculadas con la potencia estimada ' +
+  '(bicicleta reclinada estatica, sin sensor de cadencia ni de resistencia). Zonas de pulso por reserva de frecuencia cardiaca (Karvonen). ' +
+  'Generado con Pedal el ' + longDate(new Date()) + '.</p>'
+
+// ---------- una sesion ----------
+function showSession(s) {
+  const min = Math.max(1, s.sec / 60), km = s.m / 1000, kmh = s.sec ? km / (s.sec / 3600) : 0
+  const zmin = s.z.map(v => v / 60), ztot = zmin.reduce((a, b) => a + b, 0) || 1
+  rep.innerHTML = '<div class="brand">PEDAL<span>Reporte de una sesion de ciclismo reclinado</span></div>' +
+    '<section class="card"><h1>' + nf(min) + ' min pedaleando</h1><div class="when">' + longDate(s.d) + '</div><div class="tags">' +
+    '<span class="tag">Meta: ' + goalTxt(s.mk) + '</span>' + (s.mk !== 'l' ? (s.g ? '<span class="tag ok">Meta cumplida</span>' : '<span class="tag kc">Meta no alcanzada</span>') : '') +
+    (s.bw ? '<span class="tag">Peso corporal ' + s.bw + ' kg</span>' : '') + '</div>' +
+    '<div class="stats k4">' + stat(nf(s.kc), 'kcal activas', 'kc') + stat(hm(min), 'de pedaleo') + stat(nf2(km), 'km equivalentes', 'bl') + stat(s.avg || '-', 'pulso medio (lpm)') + '</div></section>' +
+    '<section class="card"><span class="for">Para el nutriologo</span><h2>Gasto de energia</h2>' +
+    '<div class="stats k4">' + stat(nf(s.kc), 'kcal en el dia (solo ejercicio)', 'kc') + stat(nf(s.kc / min * 60), 'kcal por hora', 'kc') +
+    stat(nf(min), 'minutos activos') + stat(s.bw ? s.bw + ' kg' : '-', 'peso corporal') + '</div></section>' +
+    '<section class="card"><span class="for">Para el entrenador</span><h2>Estadisticas de ciclismo</h2>' +
+    '<div class="stats k4">' + stat(nf2(km), 'km', 'bl') + stat(hm(min), 'tiempo') + stat(nf1(kmh), 'km/h de media') + stat(s.avg || '-', 'pulso medio') +
+    stat(s.max || '-', 'pulso maximo', '') + stat(Math.round((zmin[1] + zmin[2]) / ztot * 100) + '%', 'tiempo en Z2-Z3') +
+    stat(nf1(s.kc / min), 'kcal por minuto') + stat(goalTxt(s.mk), 'meta elegida') + '</div>' + hrChart(s) +
+    '<h3>Tiempo en cada zona de pulso</h3>' + zones(zmin, 0) + '</section>' + foot(s.bw)
+  copyText = 'Fecha\tHora\tMinutos\tkcal\tkm\tkm/h\tPulso medio\tPulso max\tMeta\tCumplida\tZ1 min\tZ2 min\tZ3 min\tZ4 min\tZ5 min\n' +
+    [isoDate(s.d), two(s.d.getHours()) + ':' + two(s.d.getMinutes()), nf1(min), s.kc, nf2(km), nf1(kmh), s.avg, s.max, goalTxt(s.mk), s.g ? 'si' : 'no']
+      .concat(zmin.map(v => nf1(v))).join('\t')
+  fileName = 'pedal-sesion-' + isoDate(s.d)
+  document.title = 'Pedal ' + shortDate(s.d)
+  actions()
+}
+
+// ---------- un periodo ----------
+function showPeriod(P) {
+  const T = P.tot, L = P.list
+  const last = P.last = new Date(Math.min(P.to.getTime() - 1, Date.now()))
+  const span = Math.max(1, Math.round((new Date(last.getFullYear(), last.getMonth(), last.getDate()) - new Date(P.from.getFullYear(), P.from.getMonth(), P.from.getDate())) / 864e5) + 1)
+  const weeks = Math.max(1, span / 7), full = span >= 7, km = T.m / 1000, kmh = T.min ? km / (T.min / 60) : 0
+  // kcal por semana (barra) con las sesiones de este QR
+  const Wk = []
+  for (let w = MON(P.from); w <= last; w = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7)) {
+    const end = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7), ds = {}
+    let kc = 0, mm = 0
+    L.forEach(s => { if (s.d >= w && s.d < end) { ds[dkey(s.d)] = 1; kc += s.kc; mm += s.sec / 60 } })
+    Wk.push({ w, days: Object.keys(ds).length, kc, mm })
+  }
+  const wmax = Math.max(1, ...Wk.map(x => x.kc))
+  const wcols = Wk.map(x => '<div class="col"><small>' + nf(x.kc) + '</small><i style="height:' + Math.round(Math.max(3, x.kc / wmax * 112)) + 'px"></i></div>').join('')
+  const wlab = Wk.map(x => '<span>' + shortDate(x.w) + '</span>').join('')
+  // perfil: sesion promedio comparada con la mejor del periodo
+  const avgMin = T.n ? T.min / T.n : 0, avgKc = T.n ? T.kc / T.n : 0, avgM = T.n ? T.m / T.n : 0
+  const speeds = L.filter(s => s.sec > 60).map(s => s.m / 1000 / (s.sec / 3600)), bestKmh = Math.max(kmh, ...speeds, 0.1)
+  const prof = radar([
+    ['Distancia', T.bM ? avgM / T.bM : 0, nf1(avgM / 1000) + ' de ' + nf1(T.bM / 1000) + ' km'],
+    ['Tiempo', T.bMin ? avgMin / T.bMin : 0, nf(avgMin) + ' de ' + nf(T.bMin) + ' min'],
+    ['Kcal', T.bKc ? avgKc / T.bKc : 0, nf(avgKc) + ' de ' + nf(T.bKc)],
+    ['Velocidad', kmh / bestKmh, nf1(kmh) + ' de ' + nf1(bestKmh) + ' km/h'],
+    ['Pulso', T.max ? T.avg / T.max : 0, T.avg + ' de ' + T.max + ' lpm'],
+    ['Constancia', Math.min(1, T.days / weeks / 7), nf1(Math.min(7, T.days / weeks)) + ' dias/sem']
+  ], 'var(--acc)', 'Radar: sesion promedio comparada con la mejor del periodo')
+  const rows = L.slice().reverse().map(s => '<tr><td>' + WD[s.d.getDay()] + ' ' + shortDate(s.d) + '</td><td class="n">' + nf(s.sec / 60) + '</td><td class="n">' + s.kc +
+    '</td><td class="n">' + nf2(s.m / 1000) + '</td><td class="n">' + (s.avg || '-') + '/' + (s.max || '-') + '</td><td>' + goalTxt(s.mk) + (s.g ? ' ✓' : '') + '</td></tr>').join('')
+  const range = P.from.getDate() + ' ' + MONTHS[P.from.getMonth()].slice(0, 3) + ' ' + P.from.getFullYear() + ' al ' +
+    last.getDate() + ' ' + MONTHS[last.getMonth()].slice(0, 3) + ' ' + last.getFullYear()
+  const partNote = P.parts > 1 ? '<p class="note">Parte ' + P.part + ' de ' + P.parts + ': los totales, promedios, zonas, perfil y records son de <b>todo el periodo</b>; ' +
+    'el calendario, la grafica semanal y la lista muestran ' + L.length + ' de ' + T.n + ' sesiones. Escanea los otros QR del reloj para ver el resto.</p>' : ''
+  const goals = L.filter(s => s.mk !== 'l'), met = goals.filter(s => s.g).length
+  rep.innerHTML = '<div class="brand">PEDAL<span>Reporte de ciclismo reclinado</span></div>' +
+    '<section class="card"><h1>' + T.days + (T.days === 1 ? ' dia' : ' dias') + ' pedaleando</h1><div class="when">' + range + ' (' + span + (span === 1 ? ' dia' : ' dias') + ')</div>' +
+    '<div class="tags"><span class="tag">' + (full ? nf1(Math.min(7, T.days / weeks)) + ' dias por semana' : T.days + ' de ' + span + ' dias') + '</span>' + (P.bw ? '<span class="tag">Peso corporal ' + P.bw + ' kg</span>' : '') +
+    (goals.length ? '<span class="tag ok">' + met + ' de ' + goals.length + ' metas cumplidas</span>' : '') + '</div>' + partNote +
+    '<div class="stats k4">' + stat(nf(T.kc), 'kcal activas en total', 'kc') + stat(hm(T.min), 'de pedaleo') + stat(T.n, T.n === 1 ? 'sesion' : 'sesiones') + stat(nf1(km), 'km equivalentes', 'bl') + '</div></section>' +
+    '<section class="card"><span class="for">Para el nutriologo</span><h2>Gasto de energia promedio</h2>' +
+    '<div class="stats k4">' + stat(full ? nf(T.kc / weeks) : nf(T.kc), full ? 'kcal por semana' : 'kcal en el periodo (dura menos de 1 semana)', 'kc') +
+    stat(nf(T.days ? T.kc / T.days : 0), 'kcal por dia de ejercicio', 'kc') + stat(nf(T.kc / span), 'kcal por dia (contando descansos)') +
+    stat(full ? nf(T.min / weeks) : nf(T.min), full ? 'minutos por semana' : 'minutos en el periodo') + stat(nf(T.kc), 'kcal en total') + stat(P.bw ? P.bw + ' kg' : '-', 'peso corporal') + '</div>' +
+    (Wk.length > 1 ? '<h3>kcal por semana</h3><div class="cols">' + wcols + '</div><div class="labels">' + wlab +
+      '</div><p class="hint">Cada barra es una semana (empieza el lunes indicado).' + (P.parts > 1 ? ' Solo con las sesiones de este QR.' : '') + '</p>' : '') +
+    '<p class="hint">Son kcal solo del ejercicio: no incluyen lo que el cuerpo gasta en reposo.</p></section>' +
+    '<section class="card"><span class="for">Para el entrenador</span><h2>Estadisticas de ciclismo</h2>' +
+    '<div class="stats k4">' + stat(nf1(km), 'km en total', 'bl') + stat(nf1(full ? km / weeks : km), full ? 'km por semana' : 'km en el periodo', 'bl') +
+    stat(nf(full ? T.min / weeks : T.min), full ? 'minutos por semana' : 'minutos en el periodo') + stat(nf1(kmh), 'km/h de media') +
+    stat(T.avg || '-', 'pulso medio') + stat(T.max || '-', 'pulso maximo') + stat(full ? nf1(T.n / weeks) : T.n, full ? 'sesiones por semana' : 'sesiones en el periodo', 'ac') + stat(nf(avgMin), 'min por sesion') + '</div>' +
+    '<h3>Perfil: sesion promedio frente a la mejor</h3><div class="radarwrap">' + prof + '</div>' +
+    '<h3>Tiempo en cada zona de pulso</h3>' + zones(T.z, full ? weeks : 0) + '</section>' +
+    '<section class="card"><h2>Records del periodo</h2>' +
+    '<div class="rec"><span>Mas calorias en una sesion</span><b>' + nf(T.bKc) + ' kcal</b></div>' +
+    '<div class="rec"><span>Mas distancia en una sesion</span><b>' + nf2(T.bM / 1000) + ' km</b></div>' +
+    '<div class="rec"><span>Sesion mas larga</span><b>' + hm(T.bMin) + '</b></div>' +
+    '<div class="rec"><span>Pulso mas alto</span><b>' + (T.max || '-') + ' lpm</b></div>' +
+    (speeds.length ? '<div class="rec"><span>Mejor velocidad media' + (P.parts > 1 ? ' (de este QR)' : '') + '</span><b>' + nf1(Math.max(...speeds)) + ' km/h</b></div>' : '') + '</section>' +
+    '<section class="card"><h2>Calendario</h2>' + calendars(P) + '</section>' +
+    '<section class="card"><h2>Cada sesion</h2><table><thead><tr><th>Dia</th><th class="n">Min</th><th class="n">kcal</th><th class="n">km</th><th class="n">Pulso</th><th>Meta</th></tr></thead><tbody>' +
+    rows + '</tbody></table></section>' + foot(P.bw)
+  copyText = 'Fecha\tHora\tMinutos\tkcal\tkm\tPulso medio\tPulso max\tMeta\tCumplida\n' + L.map(s => [isoDate(s.d), two(s.d.getHours()) + ':' + two(s.d.getMinutes()),
+    nf1(s.sec / 60), s.kc, nf2(s.m / 1000), s.avg, s.max, goalTxt(s.mk), s.g ? 'si' : 'no'].join('\t')).join('\n')
+  fileName = 'pedal-' + isoDate(P.from) + '-al-' + isoDate(last) + (P.parts > 1 ? '-parte' + P.part : '')
+  document.title = 'Pedal ' + shortDate(P.from) + ' - ' + shortDate(last)
+  actions()
+}
+
+function showEmpty() {
+  rep.innerHTML = '<div class="brand">PEDAL</div><section class="card"><h1>Tu reporte de pedaleo</h1>' +
+    '<p>Esta pagina arma el reporte de tus sesiones de bici reclinada para tu entrenador y tu nutriologo. Los datos viajan dentro del enlace y no se guardan en ningun servidor.</p><ol>' +
+    '<li>En el reloj abre Pedal y entra a <b>Historial</b>.</li><li>Toca <b>RESUMEN Y EXPORTAR</b>, elige el periodo y toca <b>EXPORTAR</b>. O abre una sesion con <b>Ver</b> y toca <b>EXPORTAR ESTA SESION</b>.</li>' +
+    '<li>Escanea el codigo con la camara del celular y abre el enlace.</li><li>Descargalo en PNG o PDF y mandaselo.</li></ol></section>'
+  act.innerHTML = ''
+}
+
+// ---------- descargar PNG / PDF / copiar ----------
+function actions() {
+  act.innerHTML = '<div class="actions"><button id="png">Descargar PNG</button><button id="pdf">Descargar PDF</button>' +
+    '<button id="cp" class="alt wide">Copiar datos para Excel</button></div><p class="hint" id="msg">El archivo sale en tema claro, listo para mandar.</p>'
+}
+const loadScript = src => new Promise((ok, bad) => {
+  if (document.querySelector('script[src="' + src + '"]')) return ok()
+  const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('no cargo ' + src)); document.head.appendChild(s)
+})
+async function snapshot() {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')
+  const root = document.documentElement, prev = root.getAttribute('data-theme')
+  root.setAttribute('data-theme', 'light'); document.body.classList.add('export')
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready
+    return await html2canvas(rep, { scale: 2, backgroundColor: '#eef2f6', windowWidth: 820, useCORS: true, logging: false })
+  } finally {
+    document.body.classList.remove('export'); if (prev) root.setAttribute('data-theme', prev); else root.removeAttribute('data-theme')
+  }
+}
+function save(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 4000)
+}
+async function makePng() {
+  const c = await snapshot()
+  await new Promise(ok => c.toBlob(b => { save(b, fileName + '.png'); ok() }, 'image/png'))
+  return c
+}
+async function makePdf() {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+  const c = await snapshot(), pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' })
+  const PW = pdf.internal.pageSize.getWidth(), PH = pdf.internal.pageSize.getHeight(), M = 22
+  const k = (PW - 2 * M) / c.width, slice = Math.floor((PH - 2 * M) / k)
+  for (let y = 0, p = 0; y < c.height; y += slice, p++) {
+    const h = Math.min(slice, c.height - y), part = document.createElement('canvas')
+    part.width = c.width; part.height = h
+    const g = part.getContext('2d'); g.fillStyle = '#eef2f6'; g.fillRect(0, 0, part.width, h); g.drawImage(c, 0, y, c.width, h, 0, 0, c.width, h)
+    if (p) pdf.addPage()
+    pdf.setFillColor(238, 242, 246); pdf.rect(0, 0, PW, PH, 'F')
+    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', M, M, PW - 2 * M, h * k)
+  }
+  pdf.save(fileName + '.pdf')
+  return pdf
+}
+window.__pedal = { makePng, makePdf, snapshot }   // usado por las pruebas
+act.addEventListener('click', async ev => {
+  const id = ev.target.id, msg = document.getElementById('msg'); if (!msg) return
+  if (id === 'cp') {
+    try { await navigator.clipboard.writeText(copyText); msg.textContent = 'Copiado. Pegalo en Excel o en una hoja de calculo.' }
+    catch (e) { msg.textContent = 'Tu navegador no dejo copiar.' }
+    return
+  }
+  if (id !== 'png' && id !== 'pdf') return
+  const b = ev.target, txt = b.textContent; b.disabled = true; b.textContent = 'Preparando...'
+  try { await (id === 'png' ? makePng() : makePdf()); msg.textContent = 'Listo: revisa tus descargas (' + fileName + '.' + id + ').' }
+  catch (e) { console.error(e); msg.textContent = 'No se pudo crear el archivo. Revisa tu conexion e intenta de nuevo, o toma una captura de pantalla.' }
+  b.disabled = false; b.textContent = txt
+})
+
+function render() {
+  const t = decodeURIComponent(location.hash.slice(1)).toLowerCase().split('-')
+  try {
+    if (t[0] === 's' && t.length > 16) return showSession(parseSession(t))
+    if (t[0] === 'p' && t.length > 21) return showPeriod(parsePeriod(t))
+  } catch (e) { console.error('reporte', e) }
+  showEmpty()
+}
+render()
+addEventListener('hashchange', render)
+}
+</script>
+</body>
+</html>
